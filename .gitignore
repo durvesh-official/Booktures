@@ -1,0 +1,31 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# API keys and secrets
+.env
+.env.*
+!.env.example
+
+# Project storage
+storage/
+uploads/
+outputs/
+
+# Database files
+*.db
+*.sqlite3
+
+# AI model weights
+model_weights/
+
+# Testing and notebooks
+.pytest_cache/
+.ipynb_checkpoints/
+
+# VS Code settings
+.vscode/
