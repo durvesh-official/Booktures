@@ -28,13 +28,13 @@
 - [ ] Finalize documentation and commit
 
 ## Phase 4 — NLP and LLM Integration
-- [ ] Understand LLMs and APIs
-- [ ] Select hosted LLM provider
-- [ ] Configure secure API access
-- [ ] Implement structured scene analysis
-- [ ] Validate LLM responses
-- [ ] Implement visual prompt generation
-- [ ] Test scene analysis and prompts
+- [x] Understand LLMs and APIs
+- [x] Select hosted LLM provider
+- [x] Configure secure API access
+- [x] Implement structured scene analysis
+- [x] Validate LLM responses
+- [x] Implement visual prompt generation
+- [x] Test scene analysis and prompts
 
 ## Phase 5 — Image Generation
 - [ ] Understand diffusion model fundamentals
