@@ -37,12 +37,12 @@
 - [x] Test scene analysis and prompts
 
 ## Phase 5 — Image Generation
-- [ ] Understand diffusion model fundamentals
-- [ ] Select hosted image generation provider
-- [ ] Implement image generation module
-- [ ] Connect scene prompts to image generation
-- [ ] Save generated illustrations
-- [ ] Test image quality
+- [x] Understand diffusion model fundamentals
+- [x] Select hosted image generation provider
+- [x] Implement image generation module
+- [x] Connect scene prompts to image generation
+- [x] Save generated illustrations
+- [x] Test image quality
 
 ## Phase 6 — Context-Aware Generation
 - [ ] Implement previous-page context

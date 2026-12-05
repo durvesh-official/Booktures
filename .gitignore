@@ -29,3 +29,6 @@ model_weights/
 
 # VS Code settings
 .vscode/
+
+# Temporary manual testing
+manual_test.py
