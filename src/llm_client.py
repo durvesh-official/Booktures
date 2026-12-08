@@ -1,7 +1,7 @@
 import os
 import json
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, BadRequestError
 
 
 def _generate(
@@ -37,7 +37,8 @@ def _generate(
                     "content": prompt
                 }
             ],
-            response_format=response_format
+            response_format=response_format,
+            max_completion_tokens= 4096
         )
 
     if not response.choices:
@@ -46,7 +47,14 @@ def _generate(
     choice = response.choices[0]
 
     if choice.finish_reason != "stop":
-        raise RuntimeError("LLM response was incomplete")
+
+        usage = response.usage
+
+        raise RuntimeError(
+            f"LLM response was incomplete. "
+            f"Finish reason: {choice.finish_reason}. "
+            f"Token usage: {usage}"
+        )
 
     content = choice.message.content
 
@@ -62,8 +70,9 @@ def generate_text(prompt: str) -> str:
     return _generate(prompt)
 
 
+
 def generate_json(prompt: str, schema: dict) -> dict:
-    """Generate a structured JSON response."""
+    """Generate a structured JSON response with bounded retry."""
 
     response_format = {
         "type": "json_schema",
@@ -74,7 +83,36 @@ def generate_json(prompt: str, schema: dict) -> dict:
         }
     }
 
-    response = _generate(prompt, response_format)
+    max_attempts = 2
+
+    for attempt in range(max_attempts):
+
+        try:
+            response = _generate(prompt, response_format)
+            break
+
+        except BadRequestError as error:
+
+            try:
+                error_code = error.response.json().get(
+                    "error", {}
+                ).get("code")
+
+            except (ValueError, AttributeError):
+                raise error
+
+            if error_code != "json_validate_failed":
+                raise
+
+            if attempt == max_attempts - 1:
+                raise RuntimeError(
+                    "LLM schema validation failed "
+                    "after multiple attempts"
+                ) from None
+
+            print(
+                "LLM schema validation failed. Retrying..."
+            )
 
     try:
         data = json.loads(response)

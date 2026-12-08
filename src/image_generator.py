@@ -13,7 +13,8 @@ MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
 WIDTH = 1024
 HEIGHT = 1024
 TIMEOUT = 90.0
-
+MAX_REFERENCE_IMAGES = 4
+REFERENCE_SIZE = 480
 
 def _get_credentials() -> tuple[str, str]:
     """Load and validate Cloudflare credentials."""
@@ -32,7 +33,40 @@ def _get_credentials() -> tuple[str, str]:
     return account_id.strip(), api_token.strip()
 
 
-def _request_image(prompt: str) -> dict:
+def _prepare_reference(image_bytes: bytes) -> bytes:
+    """Validate and resize a visual reference for FLUX.2."""
+
+    if not isinstance(image_bytes, bytes) or not image_bytes:
+        raise ValueError("Reference image must contain valid bytes")
+
+    try:
+        with Image.open(BytesIO(image_bytes)) as image:
+
+            image.load()
+
+            image = image.convert("RGB")
+
+            image.thumbnail(
+                (REFERENCE_SIZE, REFERENCE_SIZE),
+                Image.Resampling.LANCZOS
+            )
+
+            output = BytesIO()
+
+            image.save(output, format="PNG")
+
+            return output.getvalue()
+
+    except (OSError, ValueError) as error:
+        raise ValueError(
+            "Invalid or corrupted reference image"
+        ) from error
+
+
+def _request_image(
+    prompt: str,
+    reference_images: tuple[bytes, ...] = ()
+) -> dict:
     """Send an image generation request to Cloudflare."""
 
     account_id, api_token = _get_credentials()
@@ -46,11 +80,21 @@ def _request_image(prompt: str) -> dict:
         "Authorization": f"Bearer {api_token}"
     }
 
-    fields = {
+    fields: dict[
+        str, tuple[None, str] | tuple[str, bytes, str]
+    ] = {
         "prompt": (None, prompt),
         "width": (None, str(WIDTH)),
         "height": (None, str(HEIGHT))
     }
+
+    for index, image_bytes in enumerate(reference_images):
+
+        fields[f"input_image_{index}"] = (
+            f"reference_{index}.png",
+            image_bytes,
+            "image/png"
+        )
 
     try:
         response = httpx.post(
@@ -145,13 +189,32 @@ def _process_image(image_bytes: bytes) -> bytes:
         ) from error
 
 
-def generate_image(prompt: str) -> bytes:
-    """Generate a validated PNG illustration from a visual prompt."""
+
+def generate_image(
+    prompt: str,
+    *,
+    reference_images: tuple[bytes, ...] = ()
+) -> bytes:
+    """Generate a PNG illustration with optional visual references."""
 
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Prompt must be a non-empty string")
 
-    data = _request_image(prompt.strip())
+    if len(reference_images) > MAX_REFERENCE_IMAGES:
+        raise ValueError(
+            f"A maximum of {MAX_REFERENCE_IMAGES} "
+            "reference images is supported"
+        )
+
+    prepared_references = tuple(
+        _prepare_reference(image)
+        for image in reference_images
+    )
+
+    data = _request_image(
+        prompt.strip(),
+        prepared_references
+    )
 
     image_bytes = _decode_image(data)
 

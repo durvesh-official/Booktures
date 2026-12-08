@@ -349,3 +349,92 @@ def test_empty_scenes(tmp_path):
     )
 
     assert result == []
+
+
+
+# ==========================================
+# Visual reference conditioning tests
+# ==========================================
+
+def test_reference_image_generation(
+    monkeypatch,
+    api_response
+):
+
+    output = BytesIO()
+
+    Image.new(
+        "RGB",
+        (1024, 768),
+        color="green"
+    ).save(output, format="PNG")
+
+    reference = output.getvalue()
+
+    def fake_post(url, **kwargs):
+
+        fields = kwargs["files"]
+
+        for index in range(2):
+
+            filename, content, mime_type = fields[
+                f"input_image_{index}"
+            ]
+
+            assert filename == f"reference_{index}.png"
+            assert mime_type == "image/png"
+
+            with Image.open(BytesIO(content)) as image:
+
+                assert image.format == "PNG"
+                assert image.size == (480, 360)
+
+        assert "input_image_2" not in fields
+
+        return httpx.Response(
+            200,
+            json=api_response,
+            request=httpx.Request("POST", url)
+        )
+
+    monkeypatch.setattr(
+        "src.image_generator.httpx.post",
+        fake_post
+    )
+
+    result = generate_image(
+        "An illustrated forest",
+        reference_images=(reference, reference)
+    )
+
+    assert isinstance(result, bytes)
+
+
+def test_reference_limit(sample_image):
+
+    with pytest.raises(ValueError, match="maximum"):
+
+        generate_image(
+            "A forest",
+            reference_images=(sample_image,) * 5
+        )
+
+
+def test_invalid_reference_image():
+
+    with pytest.raises(ValueError, match="corrupted"):
+
+        generate_image(
+            "A forest",
+            reference_images=(b"Invalid image",)
+        )
+
+
+def test_empty_reference_image():
+
+    with pytest.raises(ValueError, match="valid bytes"):
+
+        generate_image(
+            "A forest",
+            reference_images=(b"",)
+        )

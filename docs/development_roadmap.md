@@ -45,13 +45,28 @@
 - [x] Test image quality
 
 ## Phase 6 — Context-Aware Generation
-- [ ] Implement previous-page context
-- [ ] Implement character memory
-- [ ] Implement location memory
-- [ ] Implement narrative summaries
-- [ ] Implement visual reference conditioning
-- [ ] Prevent future-page information leakage
-- [ ] Evaluate narrative consistency
+- [x] Preserve Phase 5 baseline
+- [x] Implement previous-page context
+- [x] Implement character memory
+- [x] Implement location memory
+- [x] Implement object ownership and state tracking
+- [x] Implement narrative summaries
+- [x] Implement structured contextual scene analysis
+- [x] Implement LLM schema validation retry
+- [x] Establish hybrid Manga-Manhwa artistic configuration
+- [x] Implement contextual artistic prompt builder
+- [x] Implement visual reference conditioning
+- [x] Implement reference selection and deduplication
+- [x] Restrict future-page context and reference access
+- [x] Evaluate full-scene reference conditioning
+- [x] Diagnose visual reference contamination
+- [x] Evaluate isolated character reference conditioning
+- [x] Implement automated character portrait generation
+- [x] Implement portrait caching and generation budget
+- [x] Complete sequential generation experiments
+- [x] Evaluate narrative and artistic consistency
+- [x] Pass all 104 automated tests
+- [x] Document experimental results and limitations
 
 ## Phase 7 — Core Pipeline Integration
 - [ ] Integrate all processing and AI modules
