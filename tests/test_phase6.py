@@ -454,7 +454,7 @@ def make_api_error(code="json_validate_failed"):
     )
 
 
-def test_schema_retry_success(monkeypatch):
+def test_schema_retry_success(monkeypatch, caplog):
 
     attempts = []
 
@@ -476,6 +476,7 @@ def test_schema_retry_success(monkeypatch):
 
     assert result == {"status": "success"}
     assert len(attempts) == 2
+    assert "Groq schema validation failed attempt=1 max_attempts=2" in caplog.text
 
 
 def test_schema_retry_exhausted(monkeypatch):
@@ -500,6 +501,22 @@ def test_schema_retry_exhausted(monkeypatch):
         generate_json("Analyze narrative", {})
 
     assert len(attempts) == 2
+
+
+def test_schema_retry_followed_by_invalid_json_stops(monkeypatch, caplog):
+    attempts = []
+
+    def fake_generate(prompt, response_format):
+        attempts.append(prompt)
+        if len(attempts) == 1:
+            raise make_api_error()
+        return "invalid JSON"
+
+    monkeypatch.setattr("src.llm_client._generate", fake_generate)
+    with pytest.raises(RuntimeError, match="invalid JSON"):
+        generate_json("Analyze narrative", {})
+    assert len(attempts) == 2
+    assert "schema validation failed attempt=1 max_attempts=2" in caplog.text
 
 
 def test_unrelated_api_error_not_retried(monkeypatch):

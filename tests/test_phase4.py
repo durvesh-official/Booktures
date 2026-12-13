@@ -230,6 +230,39 @@ def test_generate_json(monkeypatch):
     ) == {"name": "Ethan"}
 
 
+def test_groq_logs_usage_without_logging_narrative(monkeypatch, caplog):
+    import logging
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    client = MagicMock()
+    create = client.__enter__.return_value.chat.completions.create
+    create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(
+            finish_reason="stop",
+            message=SimpleNamespace(content='{"name": "A private character"}'),
+        )],
+        usage=SimpleNamespace(
+            prompt_tokens=120, completion_tokens=90, queue_time=0.2,
+            prompt_time=0.4, completion_time=1.5,
+            completion_tokens_details=SimpleNamespace(reasoning_tokens=70),
+        ),
+    )
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_MODEL", "test-model")
+    monkeypatch.setattr("src.llm_client.Groq", lambda **kwargs: client)
+
+    with caplog.at_level(logging.INFO, logger="src.llm_client"):
+        assert generate_json("Private narrative", {}) == {"name": "A private character"}
+
+    assert "prompt_tokens=120 completion_tokens=90 reasoning_tokens=70" in caplog.text
+    assert "reasoning_effort=provider_default" in caplog.text
+    assert "reasoning_effort" not in create.call_args.kwargs
+    assert "test-key" not in caplog.text
+    assert "Private narrative" not in caplog.text
+    assert "A private character" not in caplog.text
+
+
 @pytest.mark.parametrize(
     "response",
     ["Invalid JSON", '["Ethan"]']

@@ -1,5 +1,22 @@
+import re
+
 from src.schemas import Scene
 from src.art_style import ArtStyle, DEFAULT_ART_STYLE
+
+# Guard against prose that places actions and carried props in appearance.
+_POSSESSION_CLAUSE = re.compile(
+    r"(?:^|[,;]\s*|\s+(?:(?:and|while)\s+)?)"
+    r"(?:currently\s+)?(?:holding|holds|held|carrying|carries|carried|"
+    r"gripping|grips|clutching|clutches|wielding|wields|brandishing)\b[^,;]*",
+    re.IGNORECASE,
+)
+
+
+def character_appearance(description: str) -> str:
+    """Remove explicit carrying clauses from free-form appearance."""
+    cleaned, removed = _POSSESSION_CLAUSE.subn("", description)
+    return cleaned.strip(" ,;.") if removed else description.strip()
+
 
 def build_prompt(
     scene: Scene,
@@ -91,7 +108,7 @@ def build_contextual_prompt(
     for character in scene.characters:
 
         description = character.name.strip()
-        appearance = character.appearance.strip()
+        appearance = character_appearance(character.appearance)
 
         if appearance and appearance.lower() != "none":
             description += f" ({appearance})"
@@ -140,9 +157,11 @@ def build_contextual_prompt(
     sections.append(
         "Wordless standalone book illustration with uninterrupted "
         "artwork. Depict each listed individual character once. "
-        "Express dialogue through gestures and facial expressions "
-        "rather than speech bubbles. "
-        "No lettering, watermarks or panel borders."
+        "Keep the frame at the stated location and instant. Use the visible "
+        "objects in their stated positions and with their stated holders. "
+        "Show dialogue through gestures and faces in a clean, wordless image. "
+        "Keep artwork free of lettering, speech bubbles, captions, "
+        "watermarks and panel borders."
     )
 
     return "\n".join(sections)

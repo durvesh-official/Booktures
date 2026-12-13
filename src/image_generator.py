@@ -134,9 +134,7 @@ def _request_image(
         raise RuntimeError("Invalid Cloudflare response")
 
     if data.get("success") is not True:
-        raise RuntimeError(
-            f"Image generation failed: {data.get('errors', [])}"
-        )
+        raise RuntimeError("Cloudflare image generation failed")
 
     return data
 

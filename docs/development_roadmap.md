@@ -25,7 +25,7 @@
 - [x] Render original PDF pages as images
 - [x] Implement automated tests
 - [x] Pass all 21 automated tests
-- [ ] Finalize documentation and commit
+- [x] Document and commit PDF processing and its tests in `9a73a86`
 
 ## Phase 4 — NLP and LLM Integration
 - [x] Understand LLMs and APIs
@@ -68,11 +68,27 @@
 - [x] Pass all 104 automated tests
 - [x] Document experimental results and limitations
 
-## Phase 7 — Core Pipeline Integration
-- [ ] Integrate all processing and AI modules
-- [ ] Process sample book end to end
-- [ ] Save illustrations and metadata
-- [ ] Test and refactor pipeline
+## Phase 7 - Core Pipeline Integration
+- [x] Integrate PDF preparation, contextual analysis, portrait conditioning and illustration generation.
+- [x] Verify the original five-page live run and cached reuse from saved artifacts.
+- [x] Persist versioned analyses, manifests, illustrations and resumable checkpoints.
+- [x] Verify 300-page mocked scalability and 100-page interruption recovery.
+- [x] Add grounded scene evidence and possession-continuity regression coverage.
+- [x] Complete targeted review of evidence, full-memory holder movement, cache invalidation and offline tests.
+- [x] Inspect the completed five-page recipe 3 comparison and document remaining failures.
+- [x] Add frame-time classification, persistent-object coverage and offline regression tests in recipe 4.
+- [x] Inspect both partial recipe 4 runs and record the page 2 validation failure and diagnostic limits.
+- [x] Add bounded semantic correction and analysis-only resumption in recipe 5. Verify recovery offline.
+- [x] Inspect the recipe 5 correction failure and replace duplicate provider object lists with grounded updates in recipe 6.
+- [x] Inspect the recipe 6 interruption and classify recoverable semantic failures.
+- [x] Add degraded page handling, checkpointed object uncertainty and long-book regressions in recipe 7.
+- [x] Verify recipe 7 live analysis completion and cache replay across the rate-limit interruption. Record three illustration-eligible pages and two text-only pages.
+- [x] Review Phase 7 source and rehearse capped production generation, text-only skips and provider-free rerun offline.
+- [x] Complete the capped recipe 7 live generation verification. Reuse all five analyses, render eligible pages 1–3, and verify text-only skips, final checkpoint and provider-free replay.
+- [x] Complete the final Phase 7 artifact review, offline tests, documentation and proposed commit inventory.
+- [x] Commit Phase 7 after explicit authorization.
+
+Phase 11 retains broader narrative extraction, source entailment, reasoning-effort optimization, recurring visual conditioning and multi-book evaluation. Provider-aware pacing and bounded backoff remain reliability work.
 
 ## Phase 8 — Database and Storage
 - [ ] Design SQLite database schema

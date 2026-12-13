@@ -1,7 +1,15 @@
 import os
 import json
+import logging
+from time import perf_counter
+
 from dotenv import load_dotenv
-from groq import Groq, BadRequestError
+from groq import APIError, BadRequestError, Groq
+
+
+logger = logging.getLogger(__name__)
+MAX_COMPLETION_TOKENS = 4096
+STRUCTURED_MAX_ATTEMPTS = 2
 
 
 def _generate(
@@ -29,17 +37,48 @@ def _generate(
         timeout=30.0
     ) as client:
 
-        response = client.chat.completions.create(
-            model=model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            response_format=response_format,
-            max_completion_tokens= 4096
-        )
+        started_at = perf_counter()
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                response_format=response_format,
+                max_completion_tokens=MAX_COMPLETION_TOKENS,
+            )
+        except APIError as error:
+            metrics = {
+                "model": model,
+                "wall_s": perf_counter() - started_at,
+                "error_type": type(error).__name__,
+            }
+            logger.info(
+                "Groq call failed model=%(model)s wall_s=%(wall_s).3f error_type=%(error_type)s",
+                metrics, extra={"groq_request_metrics": metrics},
+            )
+            raise
+
+    usage = response.usage
+    metrics = {
+        "model": model,
+        "wall_s": perf_counter() - started_at,
+        "finish": response.choices[0].finish_reason if response.choices else None,
+        "prompt_tokens": getattr(usage, "prompt_tokens", None),
+        "completion_tokens": getattr(usage, "completion_tokens", None),
+        "reasoning_tokens": getattr(
+            getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None
+        ),
+        "queue_s": getattr(usage, "queue_time", None),
+        "prompt_s": getattr(usage, "prompt_time", None),
+        "completion_s": getattr(usage, "completion_time", None),
+        "provider_total_s": getattr(usage, "total_time", None),
+    }
+    logger.info(
+        "Groq call model=%(model)s wall_s=%(wall_s).3f finish=%(finish)s "
+        "prompt_tokens=%(prompt_tokens)s completion_tokens=%(completion_tokens)s "
+        "reasoning_tokens=%(reasoning_tokens)s queue_s=%(queue_s)s prompt_s=%(prompt_s)s "
+        "completion_s=%(completion_s)s",
+        metrics, extra={"groq_request_metrics": metrics},
+    )
 
     if not response.choices:
         raise RuntimeError("LLM returned no choices")
@@ -47,8 +86,6 @@ def _generate(
     choice = response.choices[0]
 
     if choice.finish_reason != "stop":
-
-        usage = response.usage
 
         raise RuntimeError(
             f"LLM response was incomplete. "
@@ -83,13 +120,18 @@ def generate_json(prompt: str, schema: dict) -> dict:
         }
     }
 
-    max_attempts = 2
+    max_attempts = STRUCTURED_MAX_ATTEMPTS
+    logger.info(
+        "Groq structured request prompt_chars=%d schema_chars=%d max_attempts=%d "
+        "max_completion_tokens=%d reasoning_effort=provider_default",
+        len(prompt), len(json.dumps(schema, separators=(",", ":"))),
+        max_attempts, MAX_COMPLETION_TOKENS,
+    )
 
-    for attempt in range(max_attempts):
+    for attempt in range(1, max_attempts + 1):
 
         try:
             response = _generate(prompt, response_format)
-            break
 
         except BadRequestError as error:
 
@@ -104,27 +146,25 @@ def generate_json(prompt: str, schema: dict) -> dict:
             if error_code != "json_validate_failed":
                 raise
 
-            if attempt == max_attempts - 1:
+            logger.warning(
+                "Groq schema validation failed attempt=%d max_attempts=%d",
+                attempt, max_attempts,
+                extra={"groq_schema_retry": attempt < max_attempts},
+            )
+            if attempt == max_attempts:
                 raise RuntimeError(
                     "LLM schema validation failed "
                     "after multiple attempts"
                 ) from None
+            continue
 
-            print(
-                "LLM schema validation failed. Retrying..."
-            )
+        try:
+            data = json.loads(response)
 
-    try:
-        data = json.loads(response)
+        except json.JSONDecodeError as error:
+            raise RuntimeError("LLM returned invalid JSON") from error
 
-    except json.JSONDecodeError as error:
-        raise RuntimeError(
-            "LLM returned invalid JSON"
-        ) from error
+        if not isinstance(data, dict):
+            raise RuntimeError("Expected a JSON object")
 
-    if not isinstance(data, dict):
-        raise RuntimeError(
-            "Expected a JSON object"
-        )
-
-    return data
+        return data
