@@ -91,11 +91,24 @@
 Phase 11 retains broader narrative extraction, source entailment, reasoning-effort optimization, recurring visual conditioning and multi-book evaluation. Provider-aware pacing and bounded backoff remain reliability work.
 
 ## Phase 8 — Database and Storage
-- [ ] Design SQLite database schema
-- [ ] Implement metadata storage
-- [ ] Implement narrative memory storage
-- [ ] Implement illustration caching
-- [ ] Implement data deletion
+- [x] Design SQLite database schema
+- [x] Implement metadata storage
+- [x] Implement narrative memory storage
+- [x] Implement illustration caching
+- [x] Implement data deletion
+- [x] Integrate SQLite with the Recipe 7 production pipeline
+- [x] Implement transactional checkpoint synchronization and reconciliation
+- [x] Implement recoverable deletion and storage operation locking
+- [x] Preserve provider-free cache replay and chronological narrative memory
+- [x] Complete offline regression testing and update architecture documentation
+
+Phase 8 uses SQLite as a transactional application catalogue while
+retaining the existing JSON checkpoint as the authoritative pipeline
+recovery record. Binary assets remain in managed filesystem storage.
+No AI recipe or provider changes were introduced.
+
+Catalogue-wide startup reconciliation and automatic recovery of
+interrupted deletions are retained for backend integration.
 
 ## Phase 9 — Backend Development
 - [ ] Create FastAPI application

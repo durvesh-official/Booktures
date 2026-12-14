@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import errno
 
 from contextlib import contextmanager
 from hashlib import sha256
@@ -143,3 +144,112 @@ def is_valid_png(file_path: str | Path) -> bool:
     ):
 
         return False
+
+
+
+STORAGE_LOCK_FILENAME = ".booktures-operation.lock"
+
+
+class StorageBusyError(RuntimeError):
+    """Another exclusive storage operation is active."""
+
+
+@contextmanager
+def storage_operation(storage_root: str | Path):
+    """Prevent overlapping processing and deletion operations.
+
+    Uses an operating-system file lock on Windows and Linux.
+    The lock is automatically released if the process exits.
+    """
+
+    root = Path(storage_root).resolve()
+
+    root.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    lock_path = root / STORAGE_LOCK_FILENAME
+
+    if (
+        lock_path.is_symlink()
+        or lock_path.is_junction()
+        or (
+            lock_path.exists()
+            and not lock_path.is_file()
+        )
+    ):
+
+        raise ValueError(
+            "Unsafe storage lock path"
+        )
+
+    with lock_path.open("a+b") as lock_file:
+
+        # Ensure a byte exists for Windows byte-range locking.
+        lock_file.seek(0, os.SEEK_END)
+
+        if lock_file.tell() == 0:
+
+            lock_file.write(b"\0")
+            lock_file.flush()
+
+        lock_file.seek(0)
+
+        try:
+
+            if os.name == "nt":
+
+                import msvcrt
+
+                msvcrt.locking(
+                    lock_file.fileno(),
+                    msvcrt.LK_NBLCK,
+                    1,
+                )
+
+            else:
+
+                import fcntl
+
+                fcntl.flock(
+                    lock_file.fileno(),
+                    fcntl.LOCK_EX | fcntl.LOCK_NB,
+                )
+
+        except OSError as error:
+
+            if error.errno not in {
+                errno.EACCES,
+                errno.EAGAIN,
+                errno.EDEADLK,
+            }:
+
+                raise
+
+            raise StorageBusyError(
+                "Another storage operation is in progress"
+            ) from error
+
+        try:
+
+            yield
+
+        finally:
+
+            lock_file.seek(0)
+
+            if os.name == "nt":
+
+                msvcrt.locking(
+                    lock_file.fileno(),
+                    msvcrt.LK_UNLCK,
+                    1,
+                )
+
+            else:
+
+                fcntl.flock(
+                    lock_file.fileno(),
+                    fcntl.LOCK_UN,
+                )

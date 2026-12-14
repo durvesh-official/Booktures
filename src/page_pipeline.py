@@ -2,13 +2,16 @@ import json
 
 from hashlib import sha256
 from pathlib import Path
-from typing import Literal
-
-from pydantic import BaseModel, ConfigDict, Field
 
 from src.schemas import MemoryUpdate, PageAnalysis
 from src.page_preparation import PreparedPage
-from src.pipeline_schemas import PageResult
+
+from src.pipeline_schemas import (
+    PageResult,
+    PageWork as _PageWork,
+    GenerationMetadata as _GenerationMetadata,
+)
+
 from src.context_manager import ContextManager
 from src.character_references import CharacterReferenceManager
 from src.scene_analyzer import analyze_page
@@ -22,40 +25,6 @@ from src.storage_manager import (
     load_json,
     is_valid_png
 )
-
-
-class _GenerationMetadata(BaseModel):
-    """Metadata recorded before illustration generation."""
-
-    model_config = ConfigDict(
-        extra="forbid",
-        strict=True
-    )
-
-    prompt: str = Field(min_length=1)
-
-    reference_files: list[str]
-
-    reference_hashes: list[str]
-
-
-class _PageWork(BaseModel):
-    """Persistent intermediate state of a narrative page."""
-
-    model_config = ConfigDict(
-        extra="forbid",
-        strict=True
-    )
-
-    version: Literal[1] = 1
-
-    input_fingerprint: str = Field(
-        pattern=r"^[0-9a-f]{64}$"
-    )
-
-    analysis: PageAnalysis
-
-    generation: _GenerationMetadata | None = None
 
 
 def _input_fingerprint(

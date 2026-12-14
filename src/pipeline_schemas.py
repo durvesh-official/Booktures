@@ -1,6 +1,6 @@
 from typing import Literal
 
-from src.schemas import ContextSnapshot
+from src.schemas import ContextSnapshot, PageAnalysis
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -200,3 +200,37 @@ class BookCheckpoint(BaseModel):
             )
 
         return self
+
+
+class GenerationMetadata(BaseModel):
+    """Metadata recorded before illustration generation."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
+
+    prompt: str = Field(min_length=1)
+
+    reference_files: list[str]
+
+    reference_hashes: list[str]
+
+
+class PageWork(BaseModel):
+    """Persistent intermediate state of a narrative page."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
+
+    version: Literal[1] = 1
+
+    input_fingerprint: str = Field(
+        pattern=r"^[0-9a-f]{64}$"
+    )
+
+    analysis: PageAnalysis
+
+    generation: GenerationMetadata | None = None

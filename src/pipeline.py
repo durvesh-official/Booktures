@@ -40,11 +40,14 @@ from src.image_generator import (
 
 from src.art_style import DEFAULT_ART_STYLE
 from src.page_pipeline import process_page
+from src.book_repository import BookRepository
 
 from src.storage_manager import (
     save_json,
     load_json,
-    is_valid_png
+    is_valid_png,
+    get_book_id,
+    storage_operation,
 )
 
 from time import perf_counter
@@ -221,7 +224,7 @@ def _validate_checkpoint(
 
 
 
-def process_book(
+def _process_book(
     pdf_path: str | Path,
     storage_root: str | Path = "storage/books",
     *,
@@ -245,6 +248,14 @@ def process_book(
         # ==========================================
 
         with reporter.stage("preparation"):
+
+            repository = BookRepository(storage_root)
+
+            if Path(pdf_path).is_file():
+
+                repository.assert_processing_allowed(
+                    get_book_id(pdf_path)
+                )
 
             book = prepare_pages(
                 pdf_path,
@@ -310,8 +321,6 @@ def process_book(
                     if page.status != "failed"
                 ]
 
-                reporter.processed_pages = len(results)
-
             else:
 
                 _ensure_fresh_processing(
@@ -321,6 +330,47 @@ def process_book(
                 context_manager = ContextManager()
 
                 results = []
+
+            # Register the book only after existing
+            # Phase 7 compatibility checks succeed.
+
+            repository.register_book(
+                book,
+                Path(pdf_path).name,
+                configuration,
+            )
+
+            checkpoint_digest = None
+
+            if checkpoint is not None:
+
+                # Reconcile SQLite before resuming or
+                # returning a completed cached book.
+
+                checkpoint_digest = repository.sync_checkpoint(
+                    book.book_id
+                )
+
+                reporter.processed_pages = len(results)
+
+            else:
+
+                registered_book = repository.get_book(
+                    book.book_id
+                )
+
+                if (
+                    registered_book["checkpoint_digest"]
+                    is not None
+
+                    or registered_book["status"]
+                    != "pending"
+                ):
+
+                    raise ValueError(
+                        "Database contains committed state "
+                        "but the book checkpoint is missing"
+                    )
 
         # Return immediately for completed books.
         if (
@@ -352,6 +402,10 @@ def process_book(
                     configuration,
                     initial_result,
                     context_manager
+                )
+
+                checkpoint_digest = repository.sync_checkpoint(
+                    book.book_id
                 )
 
         # ==========================================
@@ -427,6 +481,11 @@ def process_book(
                         context_manager
                     )
 
+                    checkpoint_digest = repository.sync_checkpoint(
+                        book.book_id,
+                        previous_digest=checkpoint_digest,
+                    )
+
                 reporter.emit(
                     "page",
                     "failed",
@@ -465,8 +524,14 @@ def process_book(
                     context_manager
                 )
 
-                # Report progress only after durable
-                # checkpoint persistence succeeds.
+                checkpoint_digest = repository.sync_checkpoint(
+                    book.book_id,
+                    previous_digest=checkpoint_digest,
+                )
+
+                # Report progress only after both the
+                # authoritative checkpoint and its SQLite
+                # projection have been persisted.
                 reporter.processed_pages = (
                     current_result.processed_pages
                 )
@@ -504,3 +569,25 @@ def process_book(
         )
 
         raise
+
+
+
+def process_book(
+    pdf_path: str | Path,
+    storage_root: str | Path = "storage/books",
+    *,
+    config: PipelineConfig | None = None,
+    resume: bool = True,
+    on_progress: ProgressCallback | None = None,
+) -> BookResult:
+    """Process a book under an exclusive storage operation lock."""
+
+    with storage_operation(storage_root):
+
+        return _process_book(
+            pdf_path,
+            storage_root,
+            config=config,
+            resume=resume,
+            on_progress=on_progress,
+        )
