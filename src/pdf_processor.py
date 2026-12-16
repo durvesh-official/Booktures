@@ -8,6 +8,32 @@ from src.storage_manager import (
 )
 
 
+
+def validate_pdf_document(
+    document: pymupdf.Document,
+) -> int:
+    """Validate an opened PDF document and return its page count."""
+
+    if not document.is_pdf:
+        raise ValueError(
+            "Input file is not a PDF"
+        )
+
+    if document.needs_pass:
+        raise ValueError(
+            "Password-protected PDFs are not supported"
+        )
+
+    page_count = len(document)
+
+    if page_count == 0:
+        raise ValueError(
+            "PDF contains no pages"
+        )
+
+    return page_count
+
+
 def validate_pdf(pdf_path: str | Path) -> int:
     """Validate a readable PDF and return its page count."""
 
@@ -33,24 +59,8 @@ def validate_pdf(pdf_path: str | Path) -> int:
 
     with document:
 
-        if not document.is_pdf:
-            raise ValueError(
-                "Input file is not a PDF"
-            )
+        return validate_pdf_document(document)
 
-        if document.needs_pass:
-            raise ValueError(
-                "Password-protected PDFs are not supported"
-            )
-
-        page_count = len(document)
-
-        if page_count == 0:
-            raise ValueError(
-                "PDF contains no pages"
-            )
-
-        return page_count
 
 
 def extract_pages(pdf_path):

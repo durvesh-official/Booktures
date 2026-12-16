@@ -23,6 +23,8 @@ from src.storage_manager import (
     storage_operation,
 )
 
+from io import BytesIO
+from PIL import Image
 
 def _file_digest(path: Path) -> str:
     """Calculate the SHA-256 digest of a file."""
@@ -47,6 +49,44 @@ def _validate_digest(value: str) -> None:
     if not re.fullmatch(r"[0-9a-f]{64}", value):
 
         raise ValueError("Invalid SHA-256 digest")
+
+
+_BOOK_DETAILS_SELECT = """
+    SELECT books.*,
+
+        COALESCE(
+            page_counts.completed_pages, 0
+        ) AS completed_pages,
+
+        COALESCE(
+            page_counts.skipped_pages, 0
+        ) AS skipped_pages,
+
+        COALESCE(
+            page_counts.failed_pages, 0
+        ) AS failed_pages,
+
+        COALESCE(
+            page_counts.pending_pages, 0
+        ) AS pending_pages
+
+    FROM books
+
+    LEFT JOIN (
+        SELECT
+            book_id,
+            SUM(status = 'completed') AS completed_pages,
+            SUM(status = 'skipped') AS skipped_pages,
+            SUM(status = 'failed') AS failed_pages,
+            SUM(status = 'pending') AS pending_pages
+
+        FROM pages
+        GROUP BY book_id
+
+    ) AS page_counts
+
+    ON page_counts.book_id = books.book_id
+"""
 
 
 class BookRepository:
@@ -141,6 +181,7 @@ class BookRepository:
     # Book registration
     # ==========================================
 
+
     def register_book(
         self,
         book: PreparedBook,
@@ -154,23 +195,13 @@ class BookRepository:
         book_dir = self._book_dir(book.book_id)
 
         if book.book_dir.resolve() != book_dir:
-
             raise ValueError(
                 "Prepared book directory mismatch"
             )
 
         if book.total_pages < 1:
-
             raise ValueError(
                 "Book must contain at least one page"
-            )
-
-        source_name = Path(source_name).name
-
-        if not source_name.strip():
-
-            raise ValueError(
-                "Missing source filename"
             )
 
         page_rows = []
@@ -181,7 +212,6 @@ class BookRepository:
         ):
 
             if page.page_number != expected:
-
                 raise ValueError(
                     "Prepared pages must be sequential"
                 )
@@ -199,30 +229,125 @@ class BookRepository:
                 )
             )
 
+        self._register_catalogue(
+            book_id=book.book_id,
+            source_name=source_name,
+            total_pages=book.total_pages,
+            configuration=configuration,
+            page_rows=page_rows,
+        )
+
+
+    def get_source_path(
+        self,
+        book_id: str,
+    ) -> Path:
+        """Return the safe managed source PDF location."""
+
+        directory = self._book_dir(book_id)
+
+        if directory.exists() and not directory.is_dir():
+            raise ValueError(
+                "Unsafe book storage directory"
+            )
+
+        path = directory / "source.pdf"
+
+        if (
+            path.is_symlink()
+            or path.is_junction()
+            or path.resolve() != path
+            or (
+                path.exists()
+                and not path.is_file()
+            )
+        ):
+            raise ValueError(
+                "Unsafe managed source PDF path"
+            )
+
+        return path
+
+
+    def register_upload(
+        self,
+        book_id: str,
+        source_name: str,
+        total_pages: int,
+        configuration: str,
+    ) -> None:
+        """Register a validated PDF before page preparation.
+
+        Page paths are planned locations. Their images
+        will be created by the production pipeline.
+
+        The caller must hold the storage operation lock.
+        """
+
+        _validate_digest(book_id)
+        _validate_digest(configuration)
+
+        self._book_dir(book_id)
+
+        if type(total_pages) is not int or total_pages < 1:
+            raise ValueError(
+                "Book must contain at least one page"
+            )
+
+        page_rows = [
+            (
+                book_id,
+                number,
+                f"pages/page_{number:03d}.png",
+            )
+            for number in range(1, total_pages + 1)
+        ]
+
+        self._register_catalogue(
+            book_id=book_id,
+            source_name=source_name,
+            total_pages=total_pages,
+            configuration=configuration,
+            page_rows=page_rows,
+        )
+
+    def _register_catalogue(
+        self,
+        *,
+        book_id: str,
+        source_name: str,
+        total_pages: int,
+        configuration: str,
+        page_rows: list[tuple[str, int, str]],
+    ) -> None:
+        """Shared transactional registration implementation."""
+
+        source_name = Path(source_name).name
+
+        if not source_name.strip():
+            raise ValueError("Missing source filename")
+
         with self.database.transaction() as connection:
 
             existing = connection.execute(
                 """
-                SELECT *
-                FROM books
+                SELECT * FROM books
                 WHERE book_id = ?
                 """,
-                (book.book_id,),
+                (book_id,),
             ).fetchone()
 
             if existing is not None:
 
                 if existing["status"] == "deleting":
-
                     raise ValueError(
                         "Book deletion is in progress"
                     )
 
                 if (
                     existing["configuration"] != configuration
-                    or existing["total_pages"] != book.total_pages
+                    or existing["total_pages"] != total_pages
                 ):
-
                     raise ValueError(
                         "Book registration configuration mismatch"
                     )
@@ -240,9 +365,9 @@ class BookRepository:
                     VALUES (?, ?, ?, ?)
                     """,
                     (
-                        book.book_id,
+                        book_id,
                         source_name,
-                        book.total_pages,
+                        total_pages,
                         configuration,
                     ),
                 )
@@ -269,7 +394,7 @@ class BookRepository:
                 WHERE book_id = ?
                 ORDER BY page_number
                 """,
-                (book.book_id,),
+                (book_id,),
             ).fetchall()
 
             expected_pages = [
@@ -286,10 +411,10 @@ class BookRepository:
             ]
 
             if actual_pages != expected_pages:
-
                 raise ValueError(
                     "Stored page metadata mismatch"
                 )
+
 
     # ==========================================
     # Metadata retrieval
@@ -305,11 +430,9 @@ class BookRepository:
         with self.database.connection() as connection:
 
             row = connection.execute(
-                """
-                SELECT *
-                FROM books
-                WHERE book_id = ?
-                AND status != 'deleting'
+                _BOOK_DETAILS_SELECT + """
+                WHERE books.book_id = ?
+                AND books.status != 'deleting'
                 """,
                 (book_id,),
             ).fetchone()
@@ -321,15 +444,18 @@ class BookRepository:
         with self.database.connection() as connection:
 
             rows = connection.execute(
-                """
-                SELECT *
-                FROM books
-                WHERE status != 'deleting'
-                ORDER BY created_at DESC, book_id
+                _BOOK_DETAILS_SELECT + """
+                WHERE books.status != 'deleting'
+
+                ORDER BY books.created_at DESC,
+                         books.book_id
                 """
             ).fetchall()
 
-            return [dict(row) for row in rows]
+            return [
+                dict(row)
+                for row in rows
+            ]
 
     def get_pages(
         self,
@@ -375,6 +501,237 @@ class BookRepository:
             pages.append(page)
 
         return pages
+
+    def get_page(
+        self,
+        book_id: str,
+        page_number: int,
+    ) -> dict | None:
+        """Retrieve one registered page."""
+
+        _validate_digest(book_id)
+
+        if type(page_number) is not int or page_number < 1:
+
+            raise ValueError("Invalid page number")
+
+        with self.database.connection() as connection:
+
+            row = connection.execute(
+                """
+                SELECT pages.*
+
+                FROM pages
+
+                JOIN books
+                    ON books.book_id = pages.book_id
+
+                WHERE pages.book_id = ?
+                AND pages.page_number = ?
+                AND books.status != 'deleting'
+                """,
+                (
+                    book_id,
+                    page_number,
+                ),
+            ).fetchone()
+
+        if row is None:
+
+            return None
+
+        page = dict(row)
+
+        result_json = page.pop("result_json")
+
+        page["result"] = (
+            PageResult.model_validate_json(
+                result_json
+            ).model_dump(mode="json")
+            if result_json is not None
+            else None
+        )
+
+        return page
+
+    def get_reader_asset_path(
+        self,
+        book_id: str,
+        page: dict,
+        kind: str,
+    ) -> Path | None:
+        """Resolve an existing managed reader image."""
+
+        if page["book_id"] != book_id:
+
+            return None
+
+        page_number = page["page_number"]
+
+        if kind == "original":
+
+            expected = (
+                f"pages/page_{page_number:03d}.png"
+            )
+
+            relative = page["original_path"]
+
+        elif kind == "illustration":
+
+            if page["status"] != "completed":
+
+                return None
+
+            result = page["result"]
+
+            if result is None:
+
+                return None
+
+            expected = (
+                f"illustrations/page_{page_number:03d}.png"
+            )
+
+            relative = result["illustration_path"]
+
+        else:
+
+            raise ValueError("Invalid reader asset type")
+
+        if relative != expected:
+
+            return None
+
+        try:
+
+            book_dir = self._book_dir(book_id)
+
+            path = book_dir / expected
+
+            if (
+                path.parent.is_symlink()
+                or path.parent.is_junction()
+                or path.is_symlink()
+                or path.is_junction()
+                or path.resolve() != path
+                or not path.is_file()
+            ):
+
+                return None
+
+            return path
+
+        except (OSError, ValueError, RuntimeError):
+
+            return None
+
+    def read_reader_image(
+        self,
+        book_id: str,
+        page: dict,
+        kind: str,
+    ) -> bytes | None:
+        """Read a safe original or committed illustration."""
+
+        path = self.get_reader_asset_path(
+            book_id,
+            page,
+            kind,
+        )
+
+        if path is None:
+
+            return None
+
+        cache_row = None
+
+        if kind == "illustration":
+
+            with self.database.connection() as connection:
+
+                cache_row = connection.execute(
+                    """
+                    SELECT
+                        configuration,
+                        input_fingerprint,
+                        asset_digest
+
+                    FROM illustration_cache
+
+                    WHERE book_id = ?
+                    AND page_number = ?
+                    """,
+                    (
+                        book_id,
+                        page["page_number"],
+                    ),
+                ).fetchone()
+
+            if cache_row is None:
+
+                return None
+
+            cached_path = self.get_cached_illustration(
+                book_id,
+                page["page_number"],
+                cache_row["configuration"],
+                cache_row["input_fingerprint"],
+            )
+
+            if cached_path != path:
+
+                return None
+
+        try:
+
+            # Bound memory consumption for image responses.
+            max_bytes = 128 * 1024 * 1024
+
+            with path.open("rb") as file:
+
+                contents = file.read(max_bytes + 1)
+
+            if not contents or len(contents) > max_bytes:
+
+                return None
+
+            if cache_row is not None:
+
+                if sha256(contents).hexdigest() != (
+                    cache_row["asset_digest"]
+                ):
+
+                    return None
+
+            else:
+
+                with Image.open(
+                    BytesIO(contents)
+                ) as image:
+
+                    if image.format != "PNG":
+
+                        return None
+
+                    image.verify()
+
+                with Image.open(
+                    BytesIO(contents)
+                ) as image:
+
+                    image.load()
+
+            return contents
+
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            Image.DecompressionBombError,
+        ):
+
+            return None
+
 
     # ==========================================
     # Illustration cache metadata
@@ -1309,3 +1666,59 @@ class BookRepository:
                     )
 
             return True
+
+
+    def reconcile_registered_books(self) -> int:
+        """Reconcile stale SQLite projections without AI requests.
+
+        The caller must hold the storage operation lock.
+        """
+
+        reconciled = 0
+
+        for book in self.list_books():
+
+            book_id = book["book_id"]
+
+            directory = self._book_dir(book_id)
+
+            checkpoint_path = directory / "checkpoint.json"
+
+            if (
+                checkpoint_path.is_symlink()
+                or checkpoint_path.is_junction()
+                or checkpoint_path.resolve() != checkpoint_path
+                or (
+                    checkpoint_path.exists()
+                    and not checkpoint_path.is_file()
+                )
+            ):
+                raise ValueError(
+                    "Unsafe book checkpoint path"
+                )
+
+            if not checkpoint_path.exists():
+
+                if (
+                    book["checkpoint_digest"] is not None
+                    or book["status"] != "pending"
+                ):
+                    raise ValueError(
+                        "Committed book checkpoint is missing"
+                    )
+
+                # Uploaded or prepared but unprocessed book.
+                continue
+
+            digest = _file_digest(checkpoint_path)
+
+            if digest == book["checkpoint_digest"]:
+                continue
+
+            self.assert_processing_allowed(book_id)
+
+            self.sync_checkpoint(book_id)
+
+            reconciled += 1
+
+        return reconciled

@@ -111,6 +111,17 @@ def _configuration_fingerprint(
     ).hexdigest()
 
 
+def get_configuration_fingerprint(
+    config: PipelineConfig | None = None,
+) -> str:
+    """Return the current production pipeline configuration fingerprint."""
+
+    if config is None:
+        config = PipelineConfig()
+
+    return _configuration_fingerprint(config)
+
+
 def _ensure_fresh_processing(book_dir: Path) -> None:
     """Reject existing AI artifacts without a checkpoint."""
 
