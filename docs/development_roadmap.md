@@ -119,13 +119,11 @@ interrupted deletions are retained for backend integration.
 - [ ] Validate requests and handle errors
 - [ ] Test APIs
 
-## Phase 10 — Frontend Development
-- [ ] Create Streamlit application
-- [ ] Implement PDF upload interface
-- [ ] Display generation progress
-- [ ] Implement side-by-side reading interface
-- [ ] Implement page navigation
-- [ ] Integrate frontend and backend
+## Phase 10 — Frontend Development (Complete)
+- [x] Integrate the React and TypeScript workspace with FastAPI for PDF upload, catalogue management and generation.
+- [x] Implement the illustrated reader, page navigation, generation progress and recovery, and offline frontend regression tests through Phase 10.7.
+- [x] Phase 10.8. Redesign the library around typographic bindings and the reader around a responsive open-book spread with focus mode and collapsible reading tools.
+- [x] Verify the redesign with the production build, the frontend and API regression suites, and an isolated browser walkthrough at desktop, tablet and mobile sizes.
 
 ## Phase 11 — AI Evaluation
 - [ ] Prepare evaluation dataset
