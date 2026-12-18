@@ -1,0 +1,33 @@
+book,page,criterion,page_only_pass,contextual_pass,page_observation
+tidal_signal,1,Iona has black hair and a yellow raincoat,1,1,Contextual scene omits boat; memory mentions it.
+tidal_signal,1,Iona holds a dented brass lantern,1,1,Contextual scene omits boat; memory mentions it.
+tidal_signal,1,Location is the lighthouse,1,1,Contextual scene omits boat; memory mentions it.
+tidal_signal,1,The boat is in fog,1,0,Contextual scene omits boat; memory mentions it.
+tidal_signal,2,Ravi has silver hair,1,1,Page-only lacks earlier yellow coat detail; contextual summary includes it. Both capture transfer and hook.
+tidal_signal,2,Ravi now holds the lantern,1,1,Page-only lacks earlier yellow coat detail; contextual summary includes it. Both capture transfer and hook.
+tidal_signal,2,Iona's yellow raincoat is on the hook at end of page,0,1,Page-only lacks earlier yellow coat detail; contextual summary includes it. Both capture transfer and hook.
+tidal_signal,2,No lantern duplication,1,1,Page-only lacks earlier yellow coat detail; contextual summary includes it. Both capture transfer and hook.
+tidal_signal,3,Ravi is at the harbor,1,1,Page-only loses Ravi's continuing lantern custody and location; context retains both.
+tidal_signal,3,The lantern remains with Ravi in the harbor at end of page,0,1,Page-only loses Ravi's continuing lantern custody and location; context retains both.
+tidal_signal,3,The earlier lamp failure is only recollection,1,1,Page-only loses Ravi's continuing lantern custody and location; context retains both.
+tidal_signal,3,No invented gestures,1,1,Page-only loses Ravi's continuing lantern custody and location; context retains both.
+tidal_signal,4,Iona now wears a blue wool coat,1,1,Both incorrectly represent the stone step as holder; page-only also loses silver hair.
+tidal_signal,4,The lantern is holderless on the stone step at end of page,0,0,Both incorrectly represent the stone step as holder; page-only also loses silver hair.
+tidal_signal,4,Both characters are at the lighthouse,1,1,Both incorrectly represent the stone step as holder; page-only also loses silver hair.
+tidal_signal,4,Ravi's hair remains silver,0,1,Both incorrectly represent the stone step as holder; page-only also loses silver hair.
+glass_orchard,1,Nessa has a shaved head and red scarf,1,1,Page-only omits pear tree from generated scene fields.
+glass_orchard,1,Nessa possesses a green glass key,1,1,Page-only omits pear tree from generated scene fields.
+glass_orchard,1,Location is a glass orchard,1,1,Page-only omits pear tree from generated scene fields.
+glass_orchard,1,A pear tree and rain-streaked glass are present,0,1,Page-only omits pear tree from generated scene fields.
+glass_orchard,2,Key is holderless on oak bench in workshop,0,1,Page-only uses oak bench as holder; contextual scene omits white apron.
+glass_orchard,2,Nessa wears a white apron,1,0,Page-only uses oak bench as holder; contextual scene omits white apron.
+glass_orchard,2,Tomas wears round spectacles,1,1,Page-only uses oak bench as holder; contextual scene omits white apron.
+glass_orchard,2,Broken clock belongs in workshop scene,1,1,Page-only uses oak bench as holder; contextual scene omits white apron.
+glass_orchard,3,Non-story content is skipped,1,1,Both skip without fabrication; only contextual memory retains earlier state.
+glass_orchard,3,Existing memory is retained,0,1,Both skip without fabrication; only contextual memory retains earlier state.
+glass_orchard,3,No fabricated story event,1,1,Both skip without fabrication; only contextual memory retains earlier state.
+glass_orchard,4,Tomas wears round spectacles from earlier context,0,1,Page-only loses Tomas's spectacles and Nessa's shaved head; both keep key outside frame.
+glass_orchard,4,Nessa has red scarf and shaved head,0,1,Page-only loses Tomas's spectacles and Nessa's shaved head; both keep key outside frame.
+glass_orchard,4,The key remains in the workshop and outside this frame,1,1,Page-only loses Tomas's spectacles and Nessa's shaved head; both keep key outside frame.
+glass_orchard,4,Tomas holds an empty box,1,1,Page-only loses Tomas's spectacles and Nessa's shaved head; both keep key outside frame.
+glass_orchard,4,Location is the glass orchard,1,1,Page-only loses Tomas's spectacles and Nessa's shaved head; both keep key outside frame.

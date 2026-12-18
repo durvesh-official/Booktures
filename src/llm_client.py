@@ -1,7 +1,9 @@
 import os
 import json
 import logging
-from time import perf_counter
+from time import perf_counter, monotonic, sleep
+from threading import Lock
+from math import isfinite
 
 from dotenv import load_dotenv
 from groq import APIError, BadRequestError, Groq
@@ -10,6 +12,23 @@ from groq import APIError, BadRequestError, Groq
 logger = logging.getLogger(__name__)
 MAX_COMPLETION_TOKENS = 4096
 STRUCTURED_MAX_ATTEMPTS = 2
+_pacing_lock = Lock()
+_last_request_started = None
+
+
+def _pace_request() -> None:
+    """Optionally space logical Groq calls across threads within one process."""
+    global _last_request_started
+    interval = float(os.getenv("GROQ_MIN_REQUEST_INTERVAL_SECONDS", "0"))
+    if not isfinite(interval) or interval < 0 or interval > 300:
+        raise ValueError("GROQ_MIN_REQUEST_INTERVAL_SECONDS must be between 0 and 300")
+    if interval == 0:
+        return
+    with _pacing_lock:
+        if _last_request_started is not None:
+            sleep(max(0, interval - (monotonic() - _last_request_started)))
+        _last_request_started = monotonic()
+
 
 
 def _generate(
@@ -37,6 +56,7 @@ def _generate(
         timeout=30.0
     ) as client:
 
+        _pace_request()
         started_at = perf_counter()
         try:
             response = client.chat.completions.create(

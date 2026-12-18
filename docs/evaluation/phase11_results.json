@@ -1,0 +1,134 @@
+{
+  "expected_pages_per_analysis_variant": 8,
+  "operations": {
+    "groq": 16,
+    "cloudflare": 25
+  },
+  "variants": {
+    "page_only": {
+      "evaluated": 8,
+      "eligibility": {
+        "tp": 7,
+        "tn": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "eligibility_accuracy": 1.0,
+      "analysis_seconds_including_pacing": {
+        "count": 8,
+        "mean": 52.531188075000074,
+        "minimum": 3.0471085000001494,
+        "maximum": 66.49285910000026
+      },
+      "unconditioned_seconds": {
+        "count": 7,
+        "mean": 4.6272970571429015,
+        "minimum": 3.0751283000001877,
+        "maximum": 6.154989100000421
+      },
+      "conditioned_seconds_including_portrait": null,
+      "scene_count": 7,
+      "unconditioned_images": 7,
+      "conditioned_images": 0
+    },
+    "contextual": {
+      "evaluated": 8,
+      "eligibility": {
+        "tp": 7,
+        "tn": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "eligibility_accuracy": 1.0,
+      "analysis_seconds_including_pacing": {
+        "count": 8,
+        "mean": 53.87503056250003,
+        "minimum": 43.60082220000004,
+        "maximum": 66.04114299999992
+      },
+      "unconditioned_seconds": {
+        "count": 7,
+        "mean": 5.547931728571419,
+        "minimum": 3.486625500000173,
+        "maximum": 6.792303700000048
+      },
+      "conditioned_seconds_including_portrait": {
+        "count": 7,
+        "mean": 10.227391071428558,
+        "minimum": 6.075311299999839,
+        "maximum": 13.53055600000016
+      },
+      "scene_count": 7,
+      "unconditioned_images": 7,
+      "conditioned_images": 7
+    }
+  },
+  "groq": {
+    "reported_usage_calls": 16,
+    "prompt_tokens": 30304,
+    "completion_tokens": 28802,
+    "sdk_wall_seconds_including_experiment_pacing": {
+      "count": 16,
+      "mean": 53.18357458750002,
+      "minimum": 2.9499218000000837,
+      "maximum": 66.47908000000007
+    },
+    "provider_total_seconds": {
+      "count": 16,
+      "mean": 2.095312658,
+      "minimum": 0.448757098,
+      "maximum": 2.912977417
+    },
+    "estimated_metered_usd": 0.0155204
+  },
+  "visual_count": 21,
+  "cloudflare_output_tile_neurons_estimate": 2605.0,
+  "cloudflare_reference_tile_neurons_estimate": 59.07,
+  "cloudflare_estimated_metered_usd": 0.02930477,
+  "cloudflare_note": "Estimate assumes attempted requests are billed for 1024x1024 outputs and each resized reference consumes one 512x512 tile. Actual billing unknown.",
+  "subjective_visual_review": {
+    "review_type": "Single AI-assisted reviewer scored anonymized images before variant key was revealed.",
+    "scale": "0 absent/contradicted, 1 partial, 2 present, equal weights",
+    "variants": {
+      "contextual/unconditioned": {
+        "n": 7,
+        "max_per_category": 14,
+        "category_totals": {
+          "alignment_0_2": 11,
+          "character_0_2": 12,
+          "objects_0_2": 8,
+          "location_0_2": 11,
+          "art_quality_0_2": 14
+        }
+      },
+      "contextual/conditioned": {
+        "n": 7,
+        "max_per_category": 14,
+        "category_totals": {
+          "alignment_0_2": 12,
+          "character_0_2": 12,
+          "objects_0_2": 9,
+          "location_0_2": 12,
+          "art_quality_0_2": 13
+        }
+      },
+      "page_only/unconditioned": {
+        "n": 7,
+        "max_per_category": 14,
+        "category_totals": {
+          "alignment_0_2": 12,
+          "character_0_2": 8,
+          "objects_0_2": 9,
+          "location_0_2": 14,
+          "art_quality_0_2": 14
+        }
+      }
+    }
+  },
+  "subjective_narrative_review": {
+    "review_type": "Single AI-assisted source-annotation assessment",
+    "criteria": 32,
+    "page_only_pass": 23,
+    "contextual_pass": 29
+  }
+}

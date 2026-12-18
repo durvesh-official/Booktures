@@ -1,0 +1,26 @@
+# Phase 12 reliability audit (approved scope completed)
+
+The initial full regression suite on Windows Python 3.14.6 returned 430 passed, 1 skipped, one Starlette TestClient deprecation warning, in 162.24 seconds. pip check reported no broken requirements. The working tree initially contained only the existing Phase 9 roadmap checklist change. Frontend verification returned 18 passed, lint success and a successful Vite production build.
+
+| Area | Reviewed implementation and disposition |
+|---|---|
+| PDF and input validation | Existing upload manager streams into a bounded temporary file, checks page count and dimensions, parses the PDF, and registers a content-derived ID. Existing tests cover malformed PDFs, invalid filenames, duplicates and resource limits. The production entry point limits default uploads to 30 pages and requires Content-Length for multipart uploads. The final audit added FastAPI's actual request-byte limit before multipart parsing, allowing 1 MiB for overhead beyond the existing PDF limit. The parser accepts one file and no additional form fields. |
+| Provider failures | Recipe 7 handles provider errors through durable page-level failure checkpoints. Groq already uses bounded SDK transport retries and one additional schema-validation retry. A configurable process-wide request-start interval was added after the recorded TPM interruption; set 65 seconds for the published free-tier limit if using short pages. It does not guarantee token-quota compliance for unusually large prompts or SDK internal retries. Cloudflare generation remains without automatic paid-request retries. |
+| Storage, cache and restart | Existing atomic writes, content-hash book IDs, checkpoint fingerprints, SQLite transaction and reconciliation tests cover interrupted writes, stale records and resume. Existing valid substituted PNG provenance limitation remains. |
+| Concurrency | Job manager serializes generation and mutating operations; storage operation locks coordinate processes. Deployment uses one worker; credentials are never embedded in image build context. |
+| Error states | Existing frontend tests cover generation failures, resume, missing artwork and duplicate uploads. |
+| Deployment security | New operator-only Basic authentication gates the UI and all API routes except a minimal health endpoint. Unsafe cross-origin browser requests are rejected and private responses disable caching. TLS must terminate at the hosting platform. The service is single-operator, not a multi-user product. |
+| Performance | No production speedup claimed. Existing historical mocked benchmark and cache replay measurements are recorded in Phase 7. Pacing intentionally increases uncached latency to reduce request bursts. |
+
+New targeted tests: deployment authentication and origin rejection (2 passing), optional pacing and invalid configuration (4 passing). Combined pacing/Phase 4 run: 28 passing. Final post-change verification is reported below.
+
+Post-change full suite: 436 passed, 1 skipped, 1 warning in 172.16 seconds. pip check passed. A separately executed new evaluation-isolation test passed. The mounted API upload-size guard and API regressions passed 38 tests after its fix. Local browser testing using the actual production frontend and saved Phase 7 live-art assets verified bookshelf opening, illustrations, page navigation, text-only rendering, focus toggle/Escape and mobile/light view with zero application page errors or failed API requests. Server logs contained a harmless browser favicon request returning 404.
+
+Final Windows regression: 437 passed, 1 skipped, 1 warning in 161.56 seconds. The skipped test was test_delete_rejects_linked_book_directory because Windows directory symlinks were unavailable; targeted junction/linked asset protection passed. The Starlette HTTPX TestClient deprecation warning is unchanged. Dependency check passed. The user selected local deployment. See deployment.md for the final constrained-container measurements.
+
+The final Linux image passed all 438 tests with no skip in 89.41 s using Docker with network disabled, mounted fixture sources read-only, and the same pinned dependencies. The only warning was the existing Starlette TestClient deprecation. Timing differs across hosts and is not claimed as an optimization.
+
+The two Phase 11 stories also exposed source-entailment limitations around physical placement versus custody (stone step or hook recorded as a holder despite a clearly located object), and appearance becoming stale after clothing changes. These are model-semantic issues. The current Recipe 7 cache-compatible production strategy is retained; an explicit typed custody/placement representation and a controlled revised-recipe evaluation are recommended before a semantic change.
+
+
+Final comprehensive audit: the capped PDF-file check was supplemented by the installed FastAPI request-body limit before multipart parsing. Regression tests cover streamed over-limit bodies, a mounted request with understated Content-Length, and extra file parts. Malformed negative lengths return 400. These changes preserve the original PDF limit and normal single-file upload contract. Final verification and other findings are summarized in [final code audit](final_code_audit.md).

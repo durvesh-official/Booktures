@@ -111,13 +111,13 @@ Catalogue-wide startup reconciliation and automatic recovery of
 interrupted deletions are retained for backend integration.
 
 ## Phase 9 — Backend Development
-- [ ] Create FastAPI application
-- [ ] Implement PDF upload endpoint
-- [ ] Implement generation endpoints
-- [ ] Implement generation jobs and progress tracking
-- [ ] Implement page and illustration retrieval
-- [ ] Validate requests and handle errors
-- [ ] Test APIs
+- [x] Create FastAPI application
+- [x] Implement PDF upload endpoint
+- [x] Implement generation endpoints
+- [x] Implement generation jobs and progress tracking
+- [x] Implement page and illustration retrieval
+- [x] Validate requests and handle errors
+- [x] Test APIs
 
 ## Phase 10 — Frontend Development (Complete)
 - [x] Integrate the React and TypeScript workspace with FastAPI for PDF upload, catalogue management and generation.
@@ -126,36 +126,50 @@ interrupted deletions are retained for backend integration.
 - [x] Verify the redesign with the production build, the frontend and API regression suites, and an isolated browser walkthrough at desktop, tablet and mobile sizes.
 
 ## Phase 11 — AI Evaluation
-- [ ] Prepare evaluation dataset
-- [ ] Establish baseline generation approaches
-- [ ] Evaluate contextual generation
-- [ ] Evaluate visual consistency
-- [ ] Measure inference latency and cost
-- [ ] Document experimental results
+- [x] Prepare evaluation dataset
+- [x] Establish baseline generation approaches
+- [x] Evaluate contextual generation
+- [x] Evaluate visual consistency (single AI-assisted review)
+- [x] Measure inference latency and cost
+- [x] Document experimental results
+
+The approved eight-page live benchmark completed with 16 Groq requests and 25 Cloudflare requests. Broader independent human assessment, reasoning-effort ablation and recurring object/location reference conditioning remain future research.
 
 ## Phase 12 — Testing and Optimization
-- [ ] Expand automated test coverage
-- [ ] Test edge cases
-- [ ] Implement retry mechanisms
-- [ ] Improve performance
-- [ ] Secure application and API keys
-- [ ] Refactor code
+- [x] Expand automated test coverage
+- [x] Test edge cases
+- [x] Verify bounded retry mechanisms and implement configurable Groq pacing
+- [ ] Improve performance (resource profiling completed; no speedup claimed without evidence)
+- [x] Secure application and API keys for the operator-only deployment
+- [ ] Refactor code (deferred unless a demonstrated need arises)
+
+Phase 12 validated 437 passing Windows tests with one directory-symlink skip, all 438 tests in the final Linux container without external networking, and 18 frontend tests. The existing cache and recovery strategy is retained. Resource measurements are documented in phase12_reliability.md and deployment.md; no systematic speedup is claimed.
 
 ## Phase 13 — Deployment
-- [ ] Finalize dependencies
-- [ ] Containerize using Docker
-- [ ] Select hosting providers
-- [ ] Deploy application
-- [ ] Configure automated testing and CI/CD
-- [ ] Implement basic monitoring
+- [x] Finalize dependencies
+- [x] Containerize using Docker
+- [x] Evaluate hosting providers and select local deployment
+- [x] Deploy and verify the local Docker application
+- [x] Configure automated testing and CI container build
+- [x] Implement basic monitoring (health endpoint and logs)
+
+Public deployment was deferred by explicit user choice. The local persistent-volume, restricted-access container and restart verification passed. The final milestone is authorized for normal publication after local verification. Remote [GitHub Actions](https://github.com/durvesh-official/Booktures/actions) runs on the pushed revision.
 
 ## Phase 14 — Documentation and Placement Preparation
-- [ ] Finalize README
-- [ ] Update architecture documentation
-- [ ] Document evaluation results and limitations
-- [ ] Record demonstration video
-- [ ] Prepare resume bullet points
-- [ ] Prepare technical interview questions
+- [x] Finalize README
+- [x] Update architecture documentation
+- [x] Document evaluation results and limitations
+- [x] Record a genuine silent cached-artifact demonstration video
+- [x] Prepare resume bullet points
+- [x] Prepare technical interview questions
+
+## Final code audit and closure
+- [x] Review and harden upload limits and production boundary.
+- [x] Complete repository, Python, frontend, Docker, browser and dependency verification.
+- [x] Finalize portfolio documentation, evaluation claims and curated demo recording.
+- [x] Preserve Recipe 7 and existing storage/cache compatibility.
+
+Final verification recorded 440 passing Windows tests, one directory-symlink skip, 441 passing network-disabled Linux container tests, and 18 passing frontend tests. See [final code audit](final_code_audit.md) for findings and limitations. Performance optimization and refactoring remain deferred without a demonstrated need.
 
 ## Phase 15 — Optional DLC Features
 - [ ] Embeddings and vector search

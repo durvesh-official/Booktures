@@ -513,7 +513,7 @@ export default function Library() {
               {books.length === 0 && load.status === 'ready' && (
                 <div className="empty-collection">
                   <h2>Your library is empty</h2>
-                  <p>Add a PDF up to 50 MiB and 300 pages.</p>
+                  <p>Add a PDF up to 50 MiB.</p>
                   <button type="button" className="text-action" onClick={chooseBookFile} disabled={mutationsBlocked}>
                     Add your first book <span aria-hidden="true">→</span>
                   </button>

@@ -1,10 +1,12 @@
 """FastAPI application for Booktures."""
 
+import asyncio
 import logging
 
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import (
     FastAPI,
@@ -24,6 +26,7 @@ from src.api_schemas import (
     ErrorResponse,
     HealthResponse,
     JobResponse,
+    PageResponse,
     UploadResponse,
 )
 
@@ -39,9 +42,6 @@ from src.upload_manager import (
     recover_storage,
 )
 
-import asyncio
-
-from uuid import UUID
 
 from src.job_manager import (
     JobManager,
@@ -50,12 +50,6 @@ from src.job_manager import (
 
 from src.pipeline import get_configuration_fingerprint
 
-from typing import Annotated
-
-from fastapi import Path as APIPath
-from fastapi import HTTPException, Request, Response
-
-from src.api_schemas import PageResponse
 
 
 logger = logging.getLogger(__name__)
@@ -227,6 +221,8 @@ def create_app(
     """Create an isolated Booktures API application."""
 
     root = Path(storage_root).resolve()
+    # Bound the complete multipart request independently of the PDF file limit.
+    upload_request_limit = max_upload_bytes + 1024 * 1024
 
 
     @asynccontextmanager
@@ -290,7 +286,9 @@ def create_app(
 
         if (
             request.method == "POST"
-            and request.url.path.rstrip("/") == "/books/upload"
+            and request.url.path.removeprefix(
+                request.scope.get("root_path", "")
+            ).rstrip("/") == "/books/upload"
         ):
 
             content_length = request.headers.get(
@@ -302,6 +300,8 @@ def create_app(
                 try:
 
                     size = int(content_length)
+                    if size < 0:
+                        raise ValueError("Negative Content-Length")
 
                 except ValueError:
 
@@ -312,14 +312,7 @@ def create_app(
                         },
                     )
 
-                # Allow overhead for multipart boundaries
-                # and form headers.
-
-                request_limit = (
-                    max_upload_bytes + 1024 * 1024
-                )
-
-                if size > request_limit:
+                if size > upload_request_limit:
 
                     return JSONResponse(
                         status_code=413,
@@ -424,6 +417,8 @@ def create_app(
 
     @app.post(
         "/books/upload",
+        max_body_size=upload_request_limit,
+        form_limits={"max_files": 1, "max_fields": 0},
         response_model=UploadResponse,
         status_code=201,
         responses={

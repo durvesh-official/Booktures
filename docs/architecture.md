@@ -1,36 +1,47 @@
-﻿# Booktures architecture
+# Booktures architecture
 
-The Phase 7 entry point is `src.pipeline.process_book(pdf_path, storage_root, config=..., resume=True, on_progress=...)`. It accepts a digitally generated fiction PDF and returns ordered original and illustrated page paths, skip reasons and failure diagnostics.
+Booktures is a single-node web application for illustrated fiction reading. The frontend is React/TypeScript (Vite), the API is FastAPI, and a single background job processes PDFs with hosted structured language and illustration models.
+
+```mermaid
+flowchart LR
+    U["Reader browser"] --> F["React bookshelf and reader"]
+    F --> A["FastAPI /api"]
+    A --> J["Single background job manager"]
+    A --> R["Book repository"]
+    J --> P["Recipe 7 page pipeline"]
+    P --> G["Groq GPT-OSS 20B"]
+    P --> I["Cloudflare FLUX.2 klein 4B"]
+    P --> R
+    R --> S[("SQLite catalogue")]
+    R --> D[("Managed PDF, PNG and JSON storage")]
+```
 
 ```mermaid
 flowchart TD
-    A["Validate, hash and prepare PDF"] --> B["Read prior narrative context"]
-    B --> C["Analyze current page with Groq"]
-    C --> D["Build scene prompt and select portraits"]
-    D --> E["Generate illustration with Workers AI"]
-    E --> F["Commit page result and narrative checkpoint"]
-    C -->|"No scene"| F
-    F -->|"Next page"| B
+    A["Validate, hash and prepare PDF"] --> B["Read current page and committed prior memory"]
+    B --> C["Groq structured scene and memory analysis"]
+    C --> D["Validate schema and current-page evidence"]
+    D -->|Scene supported| E["Build one-frame prompt and select identity portraits"]
+    E --> F["Generate or reuse FLUX illustration"]
+    F --> G["Atomically persist page result and memory checkpoint"]
+    D -->|No reliable scene| G
+    G --> H["Synchronize SQLite and reader progress"]
+    H -->|Next page| B
 ```
 
-| Module | Responsibility |
+| Component | Responsibility |
 |---|---|
-| `pdf_processor`, `page_preparation` | Validate the PDF, extract and clean text, cache extraction and render original pages. Deterministically skip recognizable nonnarrative pages. |
-| `context_manager` | Serve up to 16,000 serialized characters from committed pages. Propagate valid holder movements across full retained memory. Persist uncertain object identities and exclude their stale records from possession context and inferred movement until grounded updates resolve them. |
-| `scene_analyzer`, `schemas` | Project single grounded object records into memory and evidence views. Recipe 7 filters unsupported and ambiguous updates before persistence, records structured issues, and skips illustrations when evidence or continuity is uncertain. |
-| `prompt_builder`, `character_references` | Render scene data in a single-frame Manga-Manhwa prompt. Strip explicit carried-prop clauses from appearance and condition on up to two existing or newly allocated identity portraits per image. |
-| `llm_client`, `image_generator` | Use environment-configured Groq structured output and Cloudflare FLUX.2 klein 4B multipart generation. Groq logs request sizes, wall time, available provider usage and retry outcomes. |
-| `page_pipeline`, `pipeline`, `storage_manager` | Persist analyses, generation prompts, PNGs and checkpoints. Recover a successful analysis or illustration saved before a checkpoint. |
-| `progress` | Emit stage timing, progress and exception type. Successful page progress follows checkpoint persistence. |
+| Upload and page preparation | Validate source and rendering limits, extract digitally generated text, hash document, render original pages. |
+| Narrative context and analysis | Bound prior context to 16,000 serialized characters; track identities, locations, object state and ownership. Recipe 7 validates source excerpts, records uncertainty and can fall back to a text-only page while retaining independent memory. |
+| Visual prompts and references | Select one frame and generate Manga-Manhwa direction. Carry props are removed from portrait appearance, and up to two prior identity portraits are selected per illustration. |
+| Model clients | Groq structured GPT-OSS 20B output; Cloudflare Workers AI FLUX.2 klein 4B image generation. Provider credentials are loaded from environment. |
+| Pipeline and storage | Persist versioned checkpoints and page files using atomic replacement. Configuration and input fingerprints reject incompatible cached results. A valid substituted image is outside current provenance guarantees. |
+| Catalogue | SQLite stores transactional metadata, synchronizes authoritative JSON checkpoints, tracks deletion and reconciles stale records. |
+| API and jobs | FastAPI validates requests, exposes catalogue and page data, starts one background generation job and reports progress. Upload/delete mutations are coordinated with active generation. The upload path bounds actual multipart request bytes before parsing and separately validates the PDF file size. |
+| Reader | React renders the personal bookshelf, hardcover reading spread, themes, original page, illustration, progress and recoverable errors. |
 
-## Storage and recovery
+The SHA-256 of the PDF names its directory. The original PDF and binary artwork remain on disk. 'pages.json' stores extracted text and render settings; 'analysis/' stores validated page analyses and generation metadata; 'character_references/' stores portrait manifests and assets; 'checkpoint.json' tracks ordered results and chronological memory. A committed checkpoint is authoritative for recovery; SQLite is the application catalogue. Resume validates compatibility and reuses saved work.
 
-The SHA-256 of the PDF names its book directory. `pages.json` contains extracted text and the render settings. `analysis/` contains the validated scene and memory update, with the generation prompt and reference digests when applicable. `character_references/` contains the persistent portrait manifest and images. `checkpoint.json` records committed pages and the chronological memory snapshot.
+Limits: digital text PDFs only, one active job, one operator in production, model-dependent grounding and identity continuity, no guaranteed semantic entailment of matching quotes, no generalization claim from five pages. See [Phase 7 evaluation](phase7_evaluation.md), [Phase 11 evaluation](phase11_evaluation.md) and [deployment](deployment.md).
 
-Writes use flushed temporary files and same-directory atomic replacement. The pipeline uses recipe and configuration fingerprints to reject incompatible checkpoints, including differences in the configured Groq model and endpoint. Portrait manifests check the portrait recipe, image model, dimensions, style and budget. Use a fresh storage root for a different generation recipe to retain historical artifacts. Process one writer per book and storage root. Multi-process coordination, transactional storage and repair tooling are future work.
-
-## Scope
-
-Evidence validation normalizes typographic text and checks current-page quotations. Structurally valid semantic failures can degrade to a text-only page with independent memory updates. Malformed responses, exhausted provider failures and incompatible cached data still stop processing. The model interprets chronology, resolves aliases and decides which objects matter. FLUX may ignore restrictions or vary recurring geometry despite identical text. See [Phase 7 evaluation](phase7_evaluation.md) for live comparisons, the validation audit and Recipe 7 verification status. SQLite, FastAPI and Streamlit remain roadmap phases.
-
-Recipe 7 completed live analysis across a rate-limit interruption. The subsequent live generation verification replayed all five analyses through the production pipeline from a separate destination. It generated three illustrations and one Ethan portrait with four Cloudflare requests and zero Groq requests. Pages 4 and 5 retained their readable original renders and committed narrative memory as text-only skips. The final checkpoint matches the analysis-only memory. The completed-book rerun reused that checkpoint with zero provider operations. This verifies production integration and cache reuse for the five-page sample.
+The production entry point in `src/deployment.py` serves the compiled React application and mounts FastAPI under /api. Operator authentication protects the UI and API, with a separate minimal health endpoint. The local development API stays loopback-bound.

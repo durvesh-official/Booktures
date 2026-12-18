@@ -1188,3 +1188,36 @@ def test_illustrated_generation_and_restart_replay(
             "analysis": 1,
             "illustration": 1,
         }
+
+def test_upload_actual_request_bytes_are_bounded(storage_root):
+    app = create_app(storage_root, max_upload_bytes=10)
+    boundary = "booktures-test-boundary"
+    headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+
+    def upload_chunks():
+        yield (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="file"; filename="large.pdf"\r\n'
+            "Content-Type: application/pdf\r\n\r\n"
+        ).encode()
+        for _ in range(3):
+            yield b"x" * (512 * 1024)
+        yield f"\r\n--{boundary}--\r\n".encode()
+
+    with TestClient(app) as client:
+        response = client.post("/books/upload", headers=headers, content=upload_chunks())
+        assert response.status_code == 413
+        assert client.get("/books").json() == []
+
+
+def test_upload_rejects_extra_file_parts(storage_root, pdf_bytes):
+    with TestClient(create_app(storage_root)) as client:
+        response = client.post(
+            "/books/upload",
+            files=[
+                ("file", ("one.pdf", pdf_bytes, "application/pdf")),
+                ("file", ("two.pdf", pdf_bytes, "application/pdf")),
+            ],
+        )
+        assert response.status_code == 400
+        assert client.get("/books").json() == []

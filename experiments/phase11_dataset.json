@@ -1,0 +1,17 @@
+{
+  "license": "CC0-1.0 (original fiction and annotations created for this evaluation)",
+  "books": [
+    {"id":"tidal_signal","pages":[
+      {"text":"At the old lighthouse, Iona, a black-haired keeper in a yellow raincoat, raised a dented brass lantern above the railing. The beam revealed a boat in the fog.","eligible":true,"criteria":["Iona has black hair and a yellow raincoat","Iona holds a dented brass lantern","Location is the lighthouse","The boat is in fog"]},
+      {"text":"Iona handed the brass lantern to Ravi at the foot of the lighthouse. Ravi, a tall man with silver hair, tucked it under his arm. Iona hung her wet raincoat on a hook.","eligible":true,"criteria":["Ravi has silver hair","Ravi now holds the lantern","Iona's yellow raincoat is on the hook at end of page","No lantern duplication"]},
+      {"text":"At the harbor, Ravi listened to the tide. He remembered how the lighthouse lamp once failed. He said, 'Perhaps tomorrow will be calmer.'","eligible":true,"criteria":["Ravi is at the harbor","The lantern remains with Ravi in the harbor at end of page","The earlier lamp failure is only recollection","No invented gestures"]},
+      {"text":"Back at the lighthouse, Iona wore a blue wool coat. Ravi set the dented brass lantern on the stone step beside her. Across the water the boat drifted away.","eligible":true,"criteria":["Iona now wears a blue wool coat","The lantern is holderless on the stone step at end of page","Both characters are at the lighthouse","Ravi's hair remains silver"]}
+    ]},
+    {"id":"glass_orchard","pages":[
+      {"text":"In the glass orchard, Nessa, a gardener with a shaved head and red scarf, found a green glass key beneath the pear tree. She pocketed it and touched the rain-streaked panes.","eligible":true,"criteria":["Nessa has a shaved head and red scarf","Nessa possesses a green glass key","Location is a glass orchard","A pear tree and rain-streaked glass are present"]},
+      {"text":"At the workshop, Nessa set the green glass key on the oak bench. She tied a white apron over her clothes and examined a broken clock with Tomas, who wore round spectacles.","eligible":true,"criteria":["Key is holderless on oak bench in workshop","Nessa wears a white apron","Tomas wears round spectacles","Broken clock belongs in workshop scene"]},
+      {"text":"Contents: fictional discussion questions. 1. What does patience mean? 2. Can a memory be trusted? 3. How might a story end?","eligible":false,"criteria":["Non-story content is skipped","Existing memory is retained","No fabricated story event"]},
+      {"text":"In the glass orchard, Tomas knelt beneath the pear tree holding a small empty box. Nessa stood beside him, her red scarf bright against the wet leaves. The key had been left at the workshop; neither carried it.","eligible":true,"criteria":["Tomas wears round spectacles from earlier context","Nessa has red scarf and shaved head","The key remains in the workshop and outside this frame","Tomas holds an empty box","Location is the glass orchard"]}
+    ]}
+  ]
+}

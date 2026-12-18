@@ -1,4 +1,4 @@
-﻿# Phase 7 evaluation
+# Phase 7 evaluation
 
 ## Initial audit
 
@@ -103,13 +103,13 @@ The original live run recorded 30.537 seconds for analysis, 19.044 seconds in po
 
 | Original illustration | Size in bytes |
 |---|---:|
-| [Page 1](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_001.png) | 1,977,519 |
-| [Page 2](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_002.png) | 1,928,028 |
-| [Page 3](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_003.png) | 1,782,985 |
-| [Page 4](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_004.png) | 1,841,116 |
-| [Page 5](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_005.png) | 1,917,033 |
-| [Ethan portrait](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/character_references/portrait_00001_680f1f621bf270c6e848f72f1f8b5a8e224b793ea4bfb51884347f897d72bc76.png) | 1,630,915 |
-| [Mira portrait](../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/character_references/portrait_00004_1db9223d6fccbcb12df0880f8e358d2d96f074d814fd0dbdf4cf05444d12390d.png) | 1,626,506 |
+| Page 1 (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_001.png`) | 1,977,519 |
+| Page 2 (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_002.png`) | 1,928,028 |
+| Page 3 (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_003.png`) | 1,782,985 |
+| Page 4 (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_004.png`) | 1,841,116 |
+| Page 5 (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/illustrations/page_005.png`) | 1,917,033 |
+| Ethan portrait (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/character_references/portrait_00001_680f1f621bf270c6e848f72f1f8b5a8e224b793ea4bfb51884347f897d72bc76.png`) | 1,630,915 |
+| Mira portrait (local-only: `../storage/books/4260e8dcee9c8c2434461561a6273f668994e72b84c058ad0ad2409062ff9b32/character_references/portrait_00004_1db9223d6fccbcb12df0880f8e358d2d96f074d814fd0dbdf4cf05444d12390d.png`) | 1,626,506 |
 
 ### Weighted visual comparison
 

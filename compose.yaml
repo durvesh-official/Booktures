@@ -1,0 +1,14 @@
+services:
+  booktures:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file: .env
+    environment:
+      BOOKTURES_ORIGIN: http://127.0.0.1:8000
+      BOOKTURES_STORAGE_ROOT: /data/books
+    volumes:
+      - booktures-data:/data
+    restart: unless-stopped
+volumes:
+  booktures-data:
